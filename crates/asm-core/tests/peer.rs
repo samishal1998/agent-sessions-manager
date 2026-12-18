@@ -225,6 +225,24 @@ fn a_session_crosses_to_a_peer_and_back_without_a_hub() {
     let e = peer::pull_from(&box_, "nope", None).unwrap_err().to_string();
     assert!(e.contains("no session matches 'nope' on box"), "{e}");
 
+    // Everything at once, each direction: one listing, one transfer each,
+    // and the outcome per session rather than a stop at the first.
+    use asm_core::bulk::ItemOutcome;
+    let all = peer::pull_all_from(&box_, None, |_, _| {}).unwrap();
+    assert_eq!(all.items.len(), 1);
+    assert!(matches!(&all.items[0].outcome, ItemOutcome::Skipped { reason } if reason == "already in sync"), "{all:?}");
+    assert!(peer::pull_all_from(&box_, Some(asm_core::model::AgentKind::Codex), |_, _| {}).unwrap().items.is_empty());
+    let mut seen = Vec::new();
+    let sent = peer::push_all_to(&box_, &[session()], |done, total| seen.push((done, total))).unwrap();
+    assert!(matches!(&sent.items[0].outcome, ItemOutcome::Ok { note } if note == "installed there"), "{sent:?}");
+    assert_eq!(seen, [(1, 1)]);
+    let diverged = Installed { outcome: InstallOutcome::Diverged, ..reply.clone() };
+    fs::write(bin.join("reply.json"), serde_json::to_vec(&diverged).unwrap()).unwrap();
+    let both = peer::push_all_to(&box_, &[session(), session()], |_, _| {}).unwrap();
+    assert_eq!((both.failed(), both.items.len()), (2, 2), "a refusal stops nothing else");
+    let gone = peer::push_all_to(&Peer { name: "noasm".into(), transport: Transport::Ssh { host: "noasm".into() } }, &[session()], |_, _| {}).unwrap();
+    assert!(matches!(&gone.items[0].outcome, ItemOutcome::Failed { error } if error.contains("not on the PATH")), "{gone:?}");
+
     let down = Peer { name: "down".into(), transport: Transport::Ssh { host: "down".into() } };
     let e = peer::sessions(&down).unwrap_err().to_string();
     assert!(e.contains("could not reach down over ssh") && e.contains("Connection refused"), "{e}");

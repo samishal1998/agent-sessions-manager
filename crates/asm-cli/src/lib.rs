@@ -361,9 +361,10 @@ enum Command {
         /// brings it back), to continue it on another machine with `asm pull`.
         #[arg(long = "move")]
         move_away: bool,
-        /// Send one session straight to this peer (`asm peer add`) instead
-        /// of the hub. It is installed there like a pull, and refused if both
-        /// copies changed. Not with --all, --force or --move.
+        /// Send the named sessions, or with --all every one the filters
+        /// match, straight to this peer (`asm peer add`) instead of the hub.
+        /// Each is installed there like a pull, and refused if both copies
+        /// changed. Not with --force or --move.
         #[arg(long, value_name = "PEER")]
         to: Option<String>,
         /// With --to: where to put the session on the peer, when this
@@ -395,7 +396,8 @@ enum Command {
         #[arg(long)]
         project_dir: Option<PathBuf>,
         /// Take the session from this peer (`asm peer add`) instead of the
-        /// hub. Not with --all.
+        /// hub. With --all, every session the peer lists (--agent narrows
+        /// them).
         #[arg(long, value_name = "PEER")]
         from: Option<String>,
     },
@@ -713,10 +715,23 @@ pub fn run() -> anyhow::Result<Option<Frontend>> {
             join(&url, token.as_deref(), name.as_deref(), insecure_http, cli.json)
         }
         Command::Push { refs, all, force, move_away, to: Some(peer), project_dir } => {
-            if all || force || move_away {
-                fail!(Usage, "--to sends one session to a peer as it is; --all, --force and --move are for the hub");
+            if force || move_away {
+                fail!(Usage, "--to sends sessions to a peer as they are; --force and --move are for the hub");
             }
-            push_to(&peer, &refs, project_dir.as_deref(), &filter, cli.json)
+            if all || refs.len() > 1 {
+                if project_dir.is_some() {
+                    fail!(Usage, "--project-dir places one session; name just that one");
+                }
+                let sessions = match (all, refs.is_empty()) {
+                    (true, true) => ops::list_sessions(&filter)?,
+                    (true, false) => fail!(Usage, "name sessions or pass --all, not both"),
+                    _ => refs.iter().map(|r| resolve(r, &filter)).collect::<anyhow::Result<Vec<_>>>()?,
+                };
+                let peer = asm_core::hub::peer::get(&peer)?;
+                finish_bulk(&asm_core::hub::peer::push_all_to(&peer, &sessions, |_, _| {})?, "Push", cli.json)
+            } else {
+                push_to(&peer, &refs, project_dir.as_deref(), &filter, cli.json)
+            }
         }
         Command::Push { refs, all, force, move_away, to: None, .. } => {
             push(&refs, all, force, move_away, &filter, cli.json)
@@ -742,10 +757,15 @@ pub fn run() -> anyhow::Result<Option<Frontend>> {
         }
         Command::Pull { r#ref, all, project_dir, from: Some(peer) } => {
             if all {
-                fail!(Usage, "--from takes one session from a peer; --all is for the hub");
+                if filter.project.is_some() || !filter.within.is_empty() {
+                    fail!(Usage, "--from --all takes what the peer lists; narrow it with --agent");
+                }
+                let peer = asm_core::hub::peer::get(&peer)?;
+                finish_bulk(&asm_core::hub::peer::pull_all_from(&peer, filter.agent, |_, _| {})?, "Pull", cli.json)
+            } else {
+                let Some(query) = r#ref else { fail!(Usage, "name the session to pull from {peer}") };
+                pull_from(&peer, &query, project_dir.as_deref(), cli.json)
             }
-            let Some(query) = r#ref else { fail!(Usage, "name the session to pull from {peer}") };
-            pull_from(&peer, &query, project_dir.as_deref(), cli.json)
         }
         Command::Pull { r#ref, all, project_dir, from: None } => {
             pull(r#ref.as_deref(), all, project_dir.as_deref(), &filter, cli.json)
@@ -2027,23 +2047,7 @@ fn pull(
         (None, true) => {
             let projects: Vec<PathBuf> = filter.project.iter().chain(&filter.within).cloned().collect();
             let report = asm_core::hub::actions::pull_all(&remote, filter.agent, &projects, |_, _| {})?;
-            if json {
-                print_json(&report)?;
-            } else {
-                for item in &report.items {
-                    if let asm_core::bulk::ItemOutcome::Ok { note } = &item.outcome {
-                        println!("{}: {note}", item.label);
-                    }
-                }
-                println!("{}", report.summary("Pull"));
-                for line in report.problems() {
-                    eprintln!("  {line}");
-                }
-            }
-            if report.failed() > 0 {
-                std::process::exit(1);
-            }
-            return Ok(());
+            return finish_bulk(&report, "Pull", json);
         }
         _ => fail!(Usage, "name the session to pull, or pass --all"),
     };
@@ -2055,6 +2059,28 @@ fn pull(
         "`asm push --force` makes this machine's copy the head; the other stays on the hub as a revision",
         json,
     )
+}
+
+/// Print a bulk transfer's report: each change, the summary, then what failed
+/// or was skipped. Exits 1 when anything failed.
+fn finish_bulk(report: &asm_core::bulk::BulkReport, verb: &str, json: bool) -> anyhow::Result<()> {
+    if json {
+        print_json(report)?;
+    } else {
+        for item in &report.items {
+            if let asm_core::bulk::ItemOutcome::Ok { note } = &item.outcome {
+                println!("{}: {note}", item.label);
+            }
+        }
+        println!("{}", report.summary(verb));
+        for line in report.problems() {
+            eprintln!("  {line}");
+        }
+    }
+    if report.failed() > 0 {
+        std::process::exit(1);
+    }
+    Ok(())
 }
 
 fn session_label(pulled: &asm_core::hub::actions::Pulled) -> String {

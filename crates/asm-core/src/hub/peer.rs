@@ -19,7 +19,8 @@ use std::process::{Command, Stdio};
 use serde::{Deserialize, Serialize};
 
 use super::actions::{Pulled, Scratch, manifest_for, origin_of, scratch_dir};
-use super::bundle::{self, Base, Installed, Source};
+use super::bundle::{self, Base, InstallOutcome, Installed, Source};
+use crate::bulk::{BulkItem, BulkReport, ItemOutcome};
 use super::client::{self, Body, Profile, Remote, Response, expect, parse, run_curl};
 use super::manifest::{Manifest, valid_sha};
 use super::store::Machine;
@@ -565,6 +566,90 @@ pub fn push_to(peer: &Peer, session: &Session, project_dir: Option<&Path>) -> Re
 pub fn pull_from(peer: &Peer, query: &str, project_dir: Option<&Path>) -> Result<Pulled, CoreError> {
     let session = crate::ops::resolve_in(sessions(peer)?, query)
         .map_err(|e| invalid(format!("{e} on {}", peer.name)))?;
+    fetch(peer, &session, project_dir)
+}
+
+/// Pull every session the peer lists (narrowed to `agent`), each at its own
+/// place here. Every one is attempted; one that diverged or has nowhere to
+/// land is reported and stops nothing else.
+pub fn pull_all_from(
+    peer: &Peer,
+    agent: Option<AgentKind>,
+    mut progress: impl FnMut(usize, usize),
+) -> Result<BulkReport, CoreError> {
+    let mut listed = sessions(peer)?;
+    listed.retain(|s| agent.is_none_or(|a| s.handle.agent == a));
+    let mut report = BulkReport::default();
+    for session in &listed {
+        let outcome = match fetch(peer, session, None) {
+            Ok(pulled) => transferred(
+                pulled.installed.outcome,
+                "",
+                "already in sync".into(),
+                format!("this machine is ahead; `asm push --to {}` it", peer.name),
+            ),
+            Err(e) => ItemOutcome::Failed { error: e.to_string() },
+        };
+        report.items.push(item(session, outcome));
+        progress(report.items.len(), listed.len());
+    }
+    Ok(report)
+}
+
+/// Send each of `sessions` to the peer, where each is installed like a pull.
+pub fn push_all_to(
+    peer: &Peer,
+    sessions: &[Session],
+    mut progress: impl FnMut(usize, usize),
+) -> Result<BulkReport, CoreError> {
+    let mut report = BulkReport::default();
+    for session in sessions {
+        let outcome = match push_to(peer, session, None) {
+            Ok(sent) => transferred(
+                sent.installed.outcome,
+                " there",
+                format!("{} already has this copy", peer.name),
+                format!("{0}'s copy is ahead; `asm pull --from {0}` it", peer.name),
+            ),
+            Err(e) => ItemOutcome::Failed { error: e.to_string() },
+        };
+        report.items.push(item(session, outcome));
+        progress(report.items.len(), sessions.len());
+    }
+    Ok(report)
+}
+
+/// What a transfer says in a report. `there` names the side that changed;
+/// `in_sync` and `ahead` are why nothing did.
+fn transferred(outcome: InstallOutcome, there: &str, in_sync: String, ahead: String) -> ItemOutcome {
+    match outcome {
+        InstallOutcome::New => ItemOutcome::Ok { note: format!("installed{there}") },
+        InstallOutcome::FastForward { appended } => ItemOutcome::Ok {
+            note: format!("updated{there}, {} appended", crate::fmt::human_bytes(appended)),
+        },
+        InstallOutcome::Replaced => ItemOutcome::Ok { note: format!("updated{there}, the older copy backed up") },
+        InstallOutcome::Renamed => ItemOutcome::Ok { note: format!("renamed{there} to match") },
+        InstallOutcome::Diverged => ItemOutcome::Failed {
+            error: "diverged: continued on both machines since they last agreed; nothing changed. \
+                    `asm archive` the unwanted copy on one side and transfer again"
+                .into(),
+        },
+        InstallOutcome::InSync => ItemOutcome::Skipped { reason: in_sync },
+        InstallOutcome::Ahead => ItemOutcome::Skipped { reason: ahead },
+    }
+}
+
+fn item(session: &Session, outcome: ItemOutcome) -> BulkItem {
+    BulkItem {
+        agent: session.handle.agent,
+        native_id: session.handle.native_id.clone(),
+        label: format!("{} {}", session.handle.agent, session.short_id()),
+        outcome,
+    }
+}
+
+/// Bring this one of the peer's sessions (from its listing) here.
+fn fetch(peer: &Peer, session: &Session, project_dir: Option<&Path>) -> Result<Pulled, CoreError> {
     let key = format!("{}:{}", session.handle.agent, session.handle.native_id);
     let scratch = Scratch(scratch_dir("peer")?);
     let tar_path = scratch.0.join("bundle.tar");

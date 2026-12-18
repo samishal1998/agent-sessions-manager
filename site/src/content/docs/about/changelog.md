@@ -5,6 +5,10 @@ description: What changed in each release.
 
 Releases are tagged on [GitHub](https://github.com/samishal1998/agent-sessions-manager/releases). Dates are tag dates.
 
+## 0.22.0 — 2026-12-18
+
+- **Every session to or from a peer at once.** `asm push --all --to <peer>` sends every session the filters match, `asm push a b c --to <peer>` several, and `asm pull --all --from <peer>` brings in everything the peer lists (`--agent` narrows it). Each session is compared and applied on its own, and the report lists what each did, as the hub's `--all` does.
+
 ## 0.21.1 — 2026-11-24
 
 - **Resume hands the terminal to the agent.** `asm resume` now *becomes* the agent instead of waiting on it, so the terminal names the agent, its title and Ctrl-C / Ctrl-Z are its own, and its exit status is the command's. The TUI's `⏎` runs the agent as a shell runs a job, in a process group of its own that owns the terminal, and comes back when it exits: Ctrl-C reached asm too before, and could close the TUI under a running agent.

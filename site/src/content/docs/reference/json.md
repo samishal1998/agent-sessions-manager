@@ -53,7 +53,7 @@ Exit status 0 is success. A command that prints a document and then exits nonzer
 **Exceptions, per command.**
 
 - `asm control push|pull|send|move --wait` keeps the statuses it has always had, because scripts test them: **0** ok, **1** not ok, **2** still waiting, **3** could not reach the hub. It prints the job or plan document on stdout; a failure it cannot recover from is still reported as an error object on stderr, but exits with these statuses rather than the table's.
-- `asm push` and `asm pull` print their report and exit **1** if any item failed, and `push --to` / `pull --from` exit **1** after printing a diverged result. The report is the place to read what failed.
+- `asm push` and `asm pull` print their report and exit **1** if any item failed, and `push --to` / `pull --from` of one session exit **1** after printing a diverged result; with `--all` or several sessions they print the same report as the hub's `--all`. The report is the place to read what failed.
 - `asm resume` exits with the status of the agent it started (it becomes that agent). `asm resume --print --json` is `{cwd, program, args, command}`.
 - A command killed by a signal has the shell's status for it.
 
@@ -112,7 +112,7 @@ Exit status 0 is success. A command that prints a document and then exits nonzer
 | `update` | **One** object: `{current, latest, update_available, target}` and, once it ran, `updated` (bool) and, if it installed, `updated_to` and `path`. |
 | `join URL` | `{url, machine: {id, name, joined, last_seen}}`. |
 | `push` / `pull --all` | `{"items": [{agent, native_id, label, outcome: {"state": "ok"\|"skipped"\|"failed", "note"\|"reason"\|"error"}}]}`. |
-| `pull REF` / `push REF --to` / `pull REF --from` | `{agent, id, title, slug, from, outcome, project_root, path}`; `outcome` is `{"result": "new"\|"fast_forward"\|"replaced"\|"renamed"\|"in_sync"\|"ahead"\|"diverged"}` (`fast_forward` adds `appended`, a byte count). |
+| `pull REF` / `push REF --to` / `pull REF --from` (one session) | `{agent, id, title, slug, from, outcome, project_root, path}`; `outcome` is `{"result": "new"\|"fast_forward"\|"replaced"\|"renamed"\|"in_sync"\|"ahead"\|"diverged"}` (`fast_forward` adds `appended`, a byte count). |
 | `remote list` / `remote machines` | Array of rows (project, agent, id, title, machine, state, action, …) · array of machines. |
 | `peer list` / `add` / `remove` | Array of `{name, address}` · `{name, address}` · `{name, address}`. |
 | `peer sessions NAME` | Array of sessions, as `list` on that machine. |

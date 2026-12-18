@@ -1,6 +1,6 @@
 ---
 title: Peers — two machines, no hub
-description: Move one session straight from one machine to another over ssh or HTTP, with nothing stored in between.
+description: Move sessions straight from one machine to another over ssh or HTTP, with nothing stored in between.
 ---
 
 A hub is the answer for many machines, a laptop behind a NAT or a desktop that sleeps: only the hub has to be reachable. Two machines that already reach each other can skip it. **Peer mode** moves one session directly from here to there — the same files a push would upload, installed the way a pull installs them — with no archive in between.
@@ -10,13 +10,15 @@ asm peer add desk ssh://me@desk.local       # or https://desk.local:7434 (see be
 asm push 7f3a1c88 --to desk                 # desk now has the session
 asm pull 7f3a1c88 --from desk               # later: bring desk's continuation back
 asm peer sessions desk                      # what desk has, as `asm list` there shows it
+asm push --all --to desk                    # every session here (--agent, --project, --here narrow it)
+asm pull --all --from desk                  # every session desk lists (--agent narrows it)
 ```
 
 ## What it does, and does not
 
 - **It compares the two copies on the spot.** Identical → nothing happens. One copy extends the other → the longer one is applied exactly as a hub pull would for that agent: appended for Claude Code and Codex; replaced after a backup for jcode, OpenCode and Antigravity, or, for OpenCode, only renamed when nothing but titles differ. Both changed → **refused**, and nothing is written on either side. Pi and oh-my-pi sessions cannot be applied yet, as a hub cannot restore them: a transfer of one is refused.
 - **It has no history.** There are no revisions, no sync record and no `--force`: a peer transfer never replaces a copy. If the two copies diverged, `asm archive` the one you do not want on one side and transfer again, or sync both machines through a hub, where `asm push --force` keeps the loser as a revision.
-- **One session at a time.** `--all`, `--force` and `--move` are the hub's; `asm push --to` and `asm pull --from` take one session.
+- **One session, several, or all.** `asm push --to` takes one or more sessions or `--all`; `asm pull --from` takes one or `--all`. Each is compared and applied on its own, and the report lists each one: a session that diverged, or that has nowhere to land, is reported and stops nothing else, and the command then exits 1. `--project-dir` places one session, so it is not taken with several. `--force` and `--move` are the hub's.
 - **Nothing runs unattended.** No daemon, no remote control toward a peer.
 
 The [sync model](/concepts/sync-model/#hub-and-spoke-with-a-peer-shortcut) says why the hub still wins once there are more than two machines.
