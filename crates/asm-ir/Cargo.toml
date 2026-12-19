@@ -1,0 +1,21 @@
+[package]
+name = "asm-ir"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The portable, versioned session format of agent-sessions-manager (asm): the types and their JSON, with no SQLite and no agent stores"
+repository = "https://github.com/samishal1998/agent-sessions-manager"
+homepage = "https://samishal1998.github.io/agent-sessions-manager/"
+documentation = "https://samishal1998.github.io/agent-sessions-manager/docs/"
+keywords = ["claude-code", "opencode", "codex", "sessions", "coding-agents"]
+categories = ["development-tools", "encoding"]
+
+# The point of this crate: a client that links its own SQLite (sqlx, a
+# different rusqlite) can use the format. Nothing that links a native
+# library goes here; `tests/no_native_deps.rs` checks it.
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+jiff = { workspace = true }
+etcetera = { workspace = true }

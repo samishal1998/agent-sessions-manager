@@ -5,6 +5,10 @@ description: What changed in each release.
 
 Releases are tagged on [GitHub](https://github.com/samishal1998/agent-sessions-manager/releases). Dates are tag dates.
 
+## 0.23.0 — 2026-12-19
+
+- **The Session IR is its own crate.** `asm-ir` holds the IR types, `IR_VERSION`, `AgentKind` and `Usage` with their JSON, and links no SQLite, so a program built with sqlx or another SQLite can use the format without asm's readers. `asm_core::ir` and `asm_core::model` re-export the same types, so existing code compiles unchanged. `AgentKind` is no longer `#[non_exhaustive]`: an agent is added only in a minor version.
+
 ## 0.22.0 — 2026-12-18
 
 - **Every session to or from a peer at once.** `asm push --all --to <peer>` sends every session the filters match, `asm push a b c --to <peer>` several, and `asm pull --all --from <peer>` brings in everything the peer lists (`--agent` narrows it). Each session is compared and applied on its own, and the report lists what each did, as the hub's `--all` does.

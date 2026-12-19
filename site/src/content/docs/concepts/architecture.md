@@ -20,6 +20,7 @@ flowchart TB
 
 | Crate | Role |
 |---|---|
+| `asm-ir` | The Session IR on its own: its types, `IR_VERSION` and their JSON, plus `AgentKind` and `Usage`. It depends on serde, serde_json, jiff and etcetera and nothing native, so a program that links its own SQLite (sqlx, another rusqlite) can read and write the format; a test fails if anything SQLite enters its dependency tree. `asm-core` re-exports it as `asm_core::ir`. |
 | `asm-core` | Domain model, one adapter per agent, the Session IR, the import engine, the search index, hub store/client/daemon. **Synchronous, with no UI dependencies** — it must not depend on tokio, axum, clap or anyhow. |
 | `asm-cli` | The clap frontend: parsing, tables, exit codes. |
 | `asm-tui` | The ratatui terminal UI. A worker thread does the slow reads; the UI thread only draws. |
@@ -41,7 +42,8 @@ The hub's HTTP client is the system `curl` (invoked with credentials on stdin), 
 ## Source layout
 
 ```text
-crates/asm-core   domain model, adapters, Session IR, import engine, index, hub  (no UI deps)
+crates/asm-ir     the Session IR alone: types and JSON, no SQLite (asm-core re-exports it)
+crates/asm-core   domain model, adapters, import engine, index, hub  (no UI deps)
 crates/asm-cli    clap frontend
 crates/asm-tui    ratatui terminal UI
 crates/asm-web    axum API + embedded Vue frontend

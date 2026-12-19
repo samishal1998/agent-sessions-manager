@@ -7,7 +7,7 @@ The agent-neutral representation every session converts through. It is what
 `asm export` emits, what `asm import` consumes, and the only place where the
 fidelity contract between two agents is written down.
 
-Source of truth: `crates/asm-core/src/ir/v1.rs`.
+Source of truth: `crates/asm-ir/src/v1.rs`, in the `asm-ir` crate, which has no SQLite and no agent stores: depend on it alone to read or write the format (`asm_core::ir` re-exports the same types).
 
 ## Contract
 

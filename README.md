@@ -624,7 +624,8 @@ stops other web pages; it does not stop a direct request.
 ## Layout
 
 ```
-crates/asm-core   domain model, agent adapters, Session IR, import engine  (no UI deps)
+crates/asm-ir     the Session IR alone: types and JSON, no SQLite (asm-core re-exports it)
+crates/asm-core   domain model, agent adapters, import engine  (no UI deps)
 crates/asm-cli    clap frontend
 crates/asm-tui    ratatui terminal UI
 crates/asm-web    axum API + embedded Vue frontend

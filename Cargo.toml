@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.22.0"
+version = "0.23.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
@@ -11,6 +11,7 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 # internal
 asm-core = { path = "crates/asm-core" }
+asm-ir = { path = "crates/asm-ir", version = "0.23.0" }
 asm-cli = { path = "crates/asm-cli" }
 asm-tui = { path = "crates/asm-tui" }
 asm-web = { path = "crates/asm-web" }

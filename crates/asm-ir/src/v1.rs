@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::model::{AgentKind, Usage};
+use crate::{AgentKind, Usage};
 
 pub const IR_VERSION: u32 = 1;
 

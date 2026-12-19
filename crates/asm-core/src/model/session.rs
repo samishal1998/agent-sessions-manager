@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
+pub use asm_ir::Usage;
+
 use super::AgentKind;
 
 /// Globally unique handle for a session; the address every operation takes.
@@ -32,14 +34,6 @@ pub enum SessionStatus {
     Archived,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
-pub struct Usage {
-    pub cost_usd: Option<f64>,
-    pub input_tokens: Option<u64>,
-    pub output_tokens: Option<u64>,
-    pub cache_read_tokens: Option<u64>,
-    pub cache_write_tokens: Option<u64>,
-}
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Session {

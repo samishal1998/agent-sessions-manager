@@ -84,7 +84,7 @@ dependencies = [
 
 [[package]]
 name = "asm"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "asm-cli",
@@ -99,7 +99,7 @@ dependencies = [
 
 [[package]]
 name = "asm-cli"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "asm-core",
@@ -113,8 +113,9 @@ dependencies = [
 
 [[package]]
 name = "asm-core"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
+ "asm-ir",
  "etcetera",
  "jiff",
  "libc",
@@ -127,8 +128,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "asm-ir"
+version = "0.23.0"
+dependencies = [
+ "etcetera",
+ "jiff",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "asm-tui"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "asm-core",
@@ -140,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "asm-web"
-version = "0.22.0"
+version = "0.23.0"
 dependencies = [
  "anyhow",
  "asm-core",

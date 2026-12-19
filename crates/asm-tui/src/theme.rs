@@ -24,7 +24,6 @@ pub fn agent(agent: AgentKind) -> Color {
         AgentKind::Antigravity => Color::Magenta,
         AgentKind::Pi => Color::LightGreen,
         AgentKind::Omp => Color::LightMagenta,
-        _ => Color::Gray,
     }
 }
 

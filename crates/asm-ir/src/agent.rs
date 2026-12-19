@@ -1,10 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-/// The coding agents this tool knows about. `#[non_exhaustive]` because the
-/// set will grow (Cursor, Copilot, ...).
+/// The coding agents this tool knows about. The set grows (Cursor,
+/// Copilot, ...), and a new agent comes with a new minor version: it is not
+/// `#[non_exhaustive]`, so that asm itself, across its crates, is made to
+/// handle every agent everywhere it matches on one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-#[non_exhaustive]
 pub enum AgentKind {
     ClaudeCode,
     // serde must agree with Display/parse: "opencode", not "open-code".

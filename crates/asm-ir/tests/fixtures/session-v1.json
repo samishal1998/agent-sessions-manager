@@ -1,0 +1,61 @@
+{
+  "ir_version": 1,
+  "source": {
+    "agent": "claude-code",
+    "native_id": "7f3a1c88-2d4e-4b91-9a05-6c7e8f201b43",
+    "agent_version": "2.1.230",
+    "exported_at": "2026-12-18T10:00:00Z",
+    "exporter_version": "0.22.0"
+  },
+  "title": "List the files",
+  "slug": "listing-files",
+  "project_path": "${HOME}/code/app",
+  "created": "2026-12-18T09:00:00Z",
+  "updated": "2026-12-18T09:05:00Z",
+  "model": "claude-fable-5",
+  "usage": {
+    "cost_usd": 0.0125,
+    "input_tokens": 1200,
+    "output_tokens": 340,
+    "cache_read_tokens": 800,
+    "cache_write_tokens": null
+  },
+  "messages": [
+    {
+      "role": "user",
+      "timestamp": "2026-12-18T09:00:00Z",
+      "parts": [
+        { "type": "text", "text": "list the files please" },
+        { "type": "file", "path": "${HOME}/code/app/notes.md", "mime": "text/markdown", "content": "# notes\n" }
+      ],
+      "source_id": "u1"
+    },
+    {
+      "role": "assistant",
+      "timestamp": "2026-12-18T09:00:05Z",
+      "parts": [
+        { "type": "reasoning", "summary": "The user wants a listing.", "opaque": true },
+        { "type": "tool_call", "call_id": "t1", "name": "Bash", "input": { "command": "ls" } },
+        { "type": "tool_result", "call_id": "t1", "output": "a.txt b.txt", "is_error": false, "truncated": false },
+        {
+          "type": "agent",
+          "name": "explore",
+          "description": "look around",
+          "transcript": [
+            { "role": "assistant", "timestamp": null, "parts": [{ "type": "text", "text": "two files" }], "source_id": null }
+          ]
+        },
+        { "type": "text", "text": "Two files." }
+      ],
+      "source_id": "a1",
+      "extensions": { "claude-code": { "stop_reason": "end_turn" } }
+    },
+    {
+      "role": "system",
+      "timestamp": null,
+      "parts": [],
+      "source_id": null
+    }
+  ],
+  "extensions": { "claude-code": { "permission_mode": "default" } }
+}
